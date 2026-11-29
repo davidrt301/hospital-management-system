@@ -8,6 +8,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,6 +25,7 @@ import com.davidrt301.medicare.dto.request.AttentionRequest;
 import com.davidrt301.medicare.dto.response.AttentionResponse;
 import com.davidrt301.medicare.model.Status;
 import com.davidrt301.medicare.service.AttentionService;
+import com.davidrt301.medicare.service.PatientService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -92,7 +96,7 @@ public class AttentionController {
     @Operation(summary = "Listar atenciones de un paciente específico (paginadas)")
     @GetMapping("/paciente/{pacienteId}")
     public ResponseEntity<Page<AttentionResponse>> listByPatient(
-            @PathVariable Long patientId,
+            @PathVariable("pacienteId") Long patientId,
             @ParameterObject Pageable pageable) {
         log.info("Listando atenciones del paciente id={}, page={} size={}",
                 patientId, pageable.getPageNumber(), pageable.getPageSize());
@@ -132,6 +136,23 @@ public class AttentionController {
         log.info("Solicitud para eliminar atención con id={}", id);
         attentionService.deleteAttention(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Listar mis atenciones como paciente autenticado (paginadas)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Atenciones obtenidas correctamente"),
+            @ApiResponse(responseCode = "401", description = "No autorizado"),
+            @ApiResponse(responseCode = "404", description = "Paciente no encontrado")
+    })
+    @GetMapping("/mias")
+    @PreAuthorize("hasRole('PACIENTE')")
+    public ResponseEntity<Page<AttentionResponse>> listarAtencionesMias(@ParameterObject Pageable pageable) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String username = authentication.getName();
+        log.info("Listando atenciones del paciente autenticado: {}, page={} size={}",
+                username, pageable.getPageNumber(), pageable.getPageSize());
+        Page<AttentionResponse>  response= attentionService.getAuthenticatedPatientAttentions(username, pageable);
+        return ResponseEntity.ok(response);
     }
 
 }

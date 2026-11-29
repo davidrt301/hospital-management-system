@@ -33,4 +33,10 @@ springdoc:
       enabled: true
   default-produces-media-type: application/json
 
+<<<<<<< HEAD
 
+=======
+jwt:
+  secret: 5Flv1cPPcMXnjXJcg6uNtRnIF7LbhDKk3q/eMYu+kgU=
+  expirationMs: 86400000
+>>>>>>> openApi
